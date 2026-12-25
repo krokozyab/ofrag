@@ -23,18 +23,16 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 
 ### Key Features
 
-- **Metadata Exploration** - Browse tables, columns, indexes, and relationships
-- **Intelligent Search** - Fuzzy, semantic, and vector similarity search with adaptive knee-point cutoff
-- **SQL Validation** - Lint SQL with Oracle-specific fixes and suggestions
-- **Live SQL Execution** - Run queries against Oracle Fusion via BI Publisher SOAP
-- **BI Publisher Reports** - Run and export arbitrary BI Publisher reports (PDF, Excel, CSV, XML)
-- **Oracle Configuration** - Lookup values, profile options, flexfield descriptions
-- **Scheduled Processes** - Submit and track ESS batch jobs
-- **Data Import** - Generate FBDI templates for interface tables
-- **Cross-Environment Comparison** - Compare lookups, profiles, flexfields between environments
-- **Business Process Mapping** - Map processes to tables and understand data flows
-- **Multi-Environment Management** - Configure and switch between dev, UAT, prod environments without restarts
-- **Authentication Management** - SSO and Basic Auth with token management tools
+- **Schema search** - Find tables and columns by name, description or meaning, in a local cache
+- **Joins** - Exact join conditions learned from Oracle's own views
+- **SQL** - Check SQL offline, run it through BI Publisher, export large results to files
+- **REST** - Call Fusion REST resources with managed sign-in
+- **BI Publisher** - Run reports and read the SQL inside them
+- **Imports and scheduled processes** - Check FBDI files, submit jobs, read logs and rejected rows
+- **Access, audit, approvals** - Who may do what, who changed what, who has the task
+- **Configuration** - Lookups, profile options, flexfields, comparison of two environments
+- **Setup knowledge** - Offline setup references and read-only live checks
+- **Oracle Integration** - Integrations, runs, errors, payloads and configuration changes
 
 ### Components
 
@@ -74,8 +72,7 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
          "args": ["--db", "C:\\path\\to\\metadata.db"],
          "env": {
            "FUSION_HOST": "https://your-instance.oraclecloud.com",
-           "FUSION_SQL_REPORT_PATH": "/Custom/Financials/RP_ARB.xdo",
-           "LICENSE_PATH": "C:\\path\\to\\license.json"
+            "LICENSE_PATH": "C:\\path\\to\\license.json"
          }
        }
      }
@@ -91,8 +88,7 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
          "args": ["--db", "/path/to/metadata.db"],
          "env": {
            "FUSION_HOST": "https://your-instance.oraclecloud.com",
-           "FUSION_SQL_REPORT_PATH": "/Custom/Financials/RP_ARB.xdo",
-           "LICENSE_PATH": "/path/to/license.json"
+            "LICENSE_PATH": "/path/to/license.json"
          }
        }
      }
@@ -114,8 +110,7 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 - Chrome/Chromium browser (for SSO authentication)
 - Oracle Fusion Cloud instance access
 - Valid license file
-- **Setup Fusion Reports**: In your Fusion instance, un-archive `DM_ARB.xdm.catalog` and `RP_ARB.xdo.catalog` (found in the `otbireport` folder of this repository: [https://github.com/krokozyab/ofjdbc/tree/master/otbireport](https://github.com/krokozyab/ofjdbc/tree/master/otbireport)) into the `/Shared Folders/Custom/Financials` folder.
-  - *Note:* You can use a different folder path, but you will need to update the report path in the connection URL or via `FUSION_SQL_REPORT_PATH` (e.g., `FUSION_SQL_REPORT_PATH=/Custom/folder/RP_ARB.xdo`).
+- **Fusion reports**: `DM_ARB2_V3.xdmz` and `RP_ARB2_V3.xdoz` uploaded to `/Shared Folders/Custom/Financials`. See the [installation guide](./installation.md#4-setup-fusion-reports).
 
 ### Invocation
 
@@ -149,12 +144,11 @@ FUSION_HOST=https://you_server.oraclecloud.com
 - Must be a valid HTTPS URL
 - Do not include trailing slashes
 - This is the base URL for your Oracle Fusion Cloud instance
-- Can be set via environment variable or `config.json`
-- Environment variable takes precedence over config file
+- Not needed when environments are added with `add_environment`
 
 **Error if missing:**
 ```
-FUSION_HOST must be set via env or config.json
+FUSION_HOST not configured. Use add_environment or set FUSION_HOST in your MCP client config
 ```
 
 ---
@@ -162,24 +156,68 @@ FUSION_HOST must be set via env or config.json
 #### FUSION_SQL_REPORT_PATH
 
 **Required**: No
-**Type**: File Path
+**Type**: Report path or folder
 **Default**: `/Custom/Financials/RP_ARB.xdo`
 
-BI Publisher report path used for executing SQL queries via SOAP.
+The folder of the SQL reports, or the path of the old report `RP_ARB.xdo` in it. The current report `RP_ARB2_V3.xdo` is looked up in the same folder.
 
-**Example:**
 ```bash
-FUSION_SQL_REPORT_PATH=/Custom/folder/RP_ARB.xdo
+FUSION_SQL_REPORT_PATH=/Custom/folder/RP_ARB.xdo   # uses /Custom/folder/RP_ARB2_V3.xdo when it is there
 ```
 
-**Notes:**
-- This is the path to the BI Publisher report template
-- The report must be deployed in your Oracle Fusion instance
-- Must have the correct security permissions
-- Common paths:
-  - `/Custom/Financials/RP_ARB.xdo` (default)
-  - `/Custom/folder/RP_ARB.xdo`
-  - `/Custom/<module>/RP_ARB.xdo`
+- Without the V3 report, queries go to the old one.
+- With both, the old report also serves columns that V3 cannot return (`ROWID`, `LONG`, `XMLTYPE`).
+- If the path itself points to `RP_ARB2_V3.xdo`, only V3 is used.
+- `RP_ARB2_V3` refers to `/Custom/Financials/DM_ARB2_V3.xdm`. In another folder, point the report to the data model there.
+
+#### FUSION_SQL_JSON_REPORT
+
+**Required**: No
+**Type**: Report path or `false`
+**Default**: `RP_ARB2_V3.xdo` in the folder of `FUSION_SQL_REPORT_PATH`
+
+Another path for the V3 report, or `false` to use only the old report.
+
+---
+
+### Safety and Files
+
+#### OFMCP_READ_ONLY
+
+**Required**: No
+**Type**: Boolean (`1`, `true`, `yes`, `on`)
+**Default**: off
+
+Refuses the tools that change data: `rest_call` and `rest_call_to_file` accept only GET, HEAD and OPTIONS, and `submit_ess_job` and `oic_run_action` are refused. SQL tools are query-only in any case. Recommended for production.
+
+#### OFMCP_EXPORT_DIRS
+
+**Required**: No
+**Type**: Absolute directories, separated by `:` (`;` on Windows)
+**Default**: none
+
+Export tools write only inside `~/fusion_exports`. This adds other directories. A relative `output_file` is taken from `~/fusion_exports`.
+
+```bash
+OFMCP_EXPORT_DIRS=/Users/me/reports:/Volumes/shared/exports
+```
+
+---
+
+### Search and Processes
+
+#### GEMINI_API_KEY
+
+**Required**: No
+
+Turns on vector similarity in `semantic_search`. The text of each search is sent to Google. See [Semantic Search Setup](./semantic-search-setup.md).
+
+#### OFMCP_PROCESS_CONFIG
+
+**Required**: No
+**Type**: File path
+
+A JSON file with your own business processes, added to the built-in ones.
 
 ---
 
@@ -206,8 +244,6 @@ FUSION_USER=john.doe@company.com
 **Notes:**
 - Only used if both `FUSION_USER` and `FUSION_PASSWORD` are set
 - If set, Basic Authentication is used instead of SSO
-- Can be set via environment variable or `config.json`
-- Environment variable takes precedence over config file
 
 ---
 
@@ -227,9 +263,7 @@ FUSION_PASSWORD=SecurePassword123
 **Notes:**
 - Only used if both `FUSION_USER` and `FUSION_PASSWORD` are set
 - If set, Basic Authentication is used instead of SSO
-- Can be set via environment variable or `config.json`
-- Environment variable takes precedence over config file
-- Store securely - consider using config file with restricted permissions
+- Stored as plain text in your client configuration: restrict access to that file
 
 **Authentication Flow:**
 ```
@@ -306,7 +340,7 @@ FUSION_EXPLORER_CHROME_PATH=C:\Program Files\Google\Chrome\Application\chrome.ex
 - `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe`
 
 **Chrome Profile Storage:**
-- Profile data is saved to `~/.ofed/chrome-profile`
+- Profile data is saved to `~/.ofrag/chrome-profile`
 - This maintains SSO session across restarts
 - Can be deleted to clear saved sessions
 
@@ -323,29 +357,9 @@ The system resolves Oracle Fusion connection settings in this order:
 
 1. **Per-request `environment` parameter** (highest priority)
 2. **Active environment** from `environments.json` (managed via `add_environment` / `switch_environment`)
-3. **Environment Variables** set by MCP client
-4. **config.json** (next to executable)
-5. **Default values** (lowest priority)
+3. **Environment variables** set by the MCP client (lowest priority)
 
-> **Note:** If you use `add_environment` to configure environments, those take precedence over env vars. See [Multi-Environment Management](./multi-environment.md) for details.
-
-#### Configuration File Format
-
-Create `config.json` next to the executable:
-
-```json
-{
-  "FUSION_HOST": "https://your-instance.oraclecloud.com",
-  "FUSION_USER": "username",
-  "FUSION_PASSWORD": "password",
-  "FUSION_SQL_REPORT_PATH": "/Custom/folder/RP_ARB.xdo"
-}
-```
-
-**Alternative field names** (case-insensitive):
-- `FUSION_HOST` or `fusion_host`
-- `FUSION_USER` or `fusion_user`
-- `FUSION_PASSWORD` or `fusion_password`
+> **Note:** Environments added with `add_environment` take precedence over the variables. See [Multi-Environment Management](./multi-environment.md).
 
 ---
 
@@ -436,7 +450,7 @@ Browser-based Single Sign-On using OAuth tokens.
 **Flow:**
 1. On first query, Chrome opens to Oracle Fusion login page
 2. Complete SSO login in browser
-3. Tokens are cached and automatically refreshed
+3. Tokens are kept in `~/.ofrag/tokens`, readable only by you, and shared by all ofrag processes. Chrome opens again only when there is no valid token
 
 **Benefits:**
 - More secure (no stored passwords)
@@ -557,89 +571,114 @@ The server requires a machine-bound license file.
 
 ## Tools Reference
 
-### Discovery & Metadata
+Parameters marked with `*` are required. Live tools also accept `environment`, which is required where marked, and name the environment in the answer.
 
-| Tool | Description | Required Params |
+### Schema Search (local)
+
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `list_tables` | List tables with optional schema/module filter | - |
-| `list_columns` | List columns, types, and descriptions for a table | `table_name` |
-| `table_overview` | Narrative overview with key columns and relationships | `table_name` |
-| `index_info` | Index definitions and indexed columns for a table | `table_name` |
+| `semantic_search` | Tables, columns and REST resources by business meaning | `query`*, `limit` |
+| `search_identifiers` | Tables and columns by name or part of a name | `query`*, `limit`, `mode` |
+| `search_descriptions` | Words in table and column descriptions; all words must match | `query`*, `limit` |
+| `list_tables` | Tables in the cache | `schema`, `limit` |
+| `list_columns` | Columns of a table with types and descriptions | `table_name`* |
+| `table_overview` | Size of a table and tested SQL examples that join it correctly | `table_name`* |
+| `index_info` | Indexes or unique keys of a table | `table_name`* |
 
-### Search
+### Joins and Business Processes (local)
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `search_identifiers` | Weighted fuzzy search for table/column names with Oracle suffix boosts (`_ALL`, `_B`, `_TL`) and noise filtering | `query` |
-| `semantic_search` | Business concept search — maps natural language (e.g., "unpaid invoices") to tables via synonyms, module clustering, and relationship density | `query` |
-| `search_descriptions` | Multi-token AND search across table/column descriptions and remarks | `query` |
+| `relationship_map` | Exact join conditions with their source, or a join path to another table. Source `NAME` means a guess | `table_name`*, `related_table` |
+| `cross_module_analyzer` | Modules that a table is connected to | `table_name`* |
+| `integration_flow_mapper` | Where data comes from and where it goes | `table_name` or `process` |
+| `module_summary` | Purpose and key tables of a module | `module`* |
+| `scenario_mapper` | Tables for a task such as month-end close | `scenario` or `intent` |
+| `business_process_map` | Stages, tables and sample SQL of one process | `process_code`* |
+| `list_business_processes` | Codes of the processes | - |
+| `process_catalog` | All processes in full; a large answer | - |
 
-### SQL Tools
+### SQL
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `lint_sql` | Validate SQL against the Oracle schema cache — parses AST, checks table/column existence, suggests fixes | `sql` |
-| `suggest_sql` | SQL completion suggestions based on schema context | - |
-| `raw_select` | Read-only SELECT on the local metadata cache (DuckDB) — useful for exploring schema without hitting Oracle | `sql` |
-| `execute_oracle_sql` | Execute a **live** SQL query against Oracle Fusion via BI Publisher SOAP. Returns results inline (truncated to 50KB). Best for quick lookups | `sql` |
-| `execute_oracle_sql_to_file` | Execute a **live** SQL query and save results to a local file (`~/fusion_exports/`). Runs async with automatic pagination. Use for large exports — results are NOT returned inline | `sql` |
-| `get_sql_job_status` | Check progress of an async SQL-to-file job (rows fetched, pages completed, elapsed time). Omit `job_id` to list all jobs | - |
+| `lint_sql` | Checks syntax, tables and columns offline. A table missing from the cache is a warning | `sql`* |
+| `suggest_sql` | Completes partial SQL | `sql` |
+| `raw_select` | SELECT on the local cache, not on Fusion | `sql`* |
+| `execute_oracle_sql` | Runs a query in Fusion. The first line says whether the rows are complete; after an unknown name, a hint lists similar ones | `sql`*, `parameters` |
+| `execute_oracle_sql_to_file` | Runs a query in the background and saves all pages to CSV, JSON or Markdown | `sql`*, `format`, `output_file` |
+| `get_sql_job_status` | Progress of an export; without `job_id`, all exports | `job_id` |
 
-### Live REST API
+### REST
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `rest_call` | Make an HTTP REST call and return the response inline (truncated to 50KB). Works with **any** HTTP endpoint — Oracle Fusion REST APIs with managed SSO auth, or external APIs with bearer/basic/no auth. The agent can call `/describe` on any Fusion resource to discover its schema on the fly, then perform CRUD operations without hardcoded schemas | `url` |
-| `rest_call_to_file` | Make a REST call and save the full untruncated response to a local file (`~/fusion_exports/`). Runs async. Set `paginate=true` for Oracle Fusion REST APIs — automatically fetches all pages via `{items, hasMore, next}` pattern and merges into one JSON array | `url` |
-| `get_rest_job_status` | Check progress of an async REST-to-file job. Omit `job_id` to list all jobs | - |
+| `rest_call` | REST call with managed Fusion sign-in, or to another HTTP address. Answers are cut at 50 KB. **POST, PATCH and DELETE change data** | `url`*, `method`, `body` |
+| `rest_call_to_file` | Saves the full answer; `paginate=true` reads all pages | `url`*, `paginate`, `output_file` |
+| `get_rest_job_status` | Progress of an export | `job_id` |
 
-### BI Publisher Reports
+### BI Publisher
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `run_bi_report` | Execute a BI Publisher report inline. XML results are auto-parsed into a markdown table. Supports all formats: xml, csv, pdf, xlsx, rtf, html | `report_path` |
-| `run_bi_report_to_file` | Export a BI report to a local file (PDF, Excel, CSV, etc.). Runs async with job tracking | `report_path` |
-| `get_bi_job_status` | Check progress of a BI report export job | - |
+| `run_bi_report` | Runs a report and returns the result | `report_path`*, `parameters` |
+| `run_bi_report_to_file` | Saves a report as PDF, Excel, CSV, XML, RTF or HTML | `report_path`*, `format` |
+| `get_bi_job_status` | Progress of a report export | `job_id` |
+| `get_bi_report_sql` | SQL, parameters, lists of values and triggers of a report or data model; the contents of a folder | `path`*, `name` |
 
-### Oracle Configuration
+### Scheduled Processes and Imports
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `lookup_values` | Get all values for a lookup type (LOV) — codes, meanings, descriptions, enabled status | `lookup_type` |
-| `profile_values` | Get profile option values at site, product, and user levels | `profile_name` |
-| `describe_flexfield` | Describe a Descriptive Flexfield (DFF) — contexts, segments, column mappings, required flags | `flexfield_code` |
+| `submit_ess_job` | Submits a scheduled process. **Changes data** | `job_package_name`*, `parameters` |
+| `get_ess_job_status` | Status of a request | `request_id`* |
+| `get_ess_job_log` | Log or output of a request and its child requests, with a text filter | `request_id`*, `contains` |
+| `get_import_errors` | Rows an import rejected and why, for 17 interfaces: Payables, Receivables, GL, suppliers, customers, items and others | `request_id`, `interface`, `batch` |
+| `generate_fbdi_template` | CSV template of an interface table | `interface_table`* |
+| `validate_fbdi_file` | Checks an FBDI CSV offline: required values, lengths, numbers, dates, shifted fields. It does not check that suppliers or accounts exist | `file`*, `interface_table`, `control_file` |
 
-### Data Import
+### Access, Audit and Approvals
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `generate_fbdi_template` | Generate a CSV template for FBDI (File-Based Data Import) with column headers, data types, and required indicators | `interface_table` |
+| `user_access` | Roles and data access of a user; who has a privilege and through which role | `user`, `privilege` |
+| `audit_history` | Who changed what, with old and new values. Only for objects turned on in Manage Audit Policies | `object`, `user`, `from`, `to` |
+| `approval_tasks` | Approval tasks, who has them and for how long. Tasks of others need the right to administer workflow tasks | `keyword`, `state`, `since` |
 
-### Scheduled Processes
+### Configuration
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `submit_ess_job` | Submit an ESS (Enterprise Scheduler) batch job — imports, reports, accounting. Returns a request ID | `job_package_name` |
-| `get_ess_job_status` | Check ESS job status: RUNNING, SUCCEEDED, FAILED, WARNING, CANCELLED | `request_id` |
+| `lookup_values` | Values of a lookup type | `lookup_type`* |
+| `profile_values` | Profile option values at site, product and user level | `profile_name`* |
+| `describe_flexfield` | Contexts and segments of a descriptive flexfield | `flexfield_code`* |
+| `compare_environments` | Differences in lookups, profile options, flexfields, value sets or payment terms | `source_env`*, `target_env`*, `object_type`*, `filter`* |
 
-### Cross-Environment
+### Setup Knowledge
 
-| Tool | Description | Required Params |
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `compare_environments` | Compare lookups, profile options, or flexfield setups between two environments. Shows only-in-source, only-in-target, and different values | `source_env`, `target_env`, `object_type`, `filter` |
+| `search_setup_knowledge` | Offline search in Oracle setup references for ERP, HCM, SCM and CX | `query`*, `module` |
+| `list_setup_coverage` | Modules covered by the references | - |
+| `list_setup_lookups` | Read-only checks of setup values that can be run | `module`, `query` |
+| `check_setup_lookup` | Runs one of these checks | `lookup_id`*, `environment`* |
+| `diagnose_invoice_options` | Payment terms in the AP invoice options of a business unit | `business_unit_id`*, `environment`* |
+| `diagnose_receipt_method` | Bank and customer dependencies of an automatic receipt method | `receipt_method_id`*, `environment`* |
 
-### Business Process & Context
+### Oracle Integration
 
-| Tool | Description | Required Params |
+Add the instance first, see [Multi-Environment Management](./multi-environment.md#oracle-integration-instances).
+
+| Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `module_summary` | Summary of an Oracle module (AP, GL, AR, PO, etc.) — key tables, relationships, common queries | `module` |
-| `list_business_processes` | List all available business process definitions | - |
-| `process_catalog` | Full business process catalog with stages and table mappings | - |
-| `business_process_map` | Map a specific process to its primary tables and data flow | `process_code` |
-| `relationship_map` | Inbound/outbound FK relationships for a table | `table_name` |
-| `integration_flow_mapper` | Data flow dependencies — upstream sources and downstream consumers | `table_name` or `process` |
-| `cross_module_analyzer` | Cross-module touchpoints — how a table connects across AP, GL, PO, etc. | `table_name` |
-| `scenario_mapper` | Map a business scenario or intent to relevant tables and queries | `scenario` or `intent` |
+| `oic_read` | Integrations, runs, errors, payloads, statistics, changes, connections, lookups, agents and certificates | `environment`*, `what`* |
+| `oic_run_action` | Resubmits a failed run or aborts a running one. **Changes data and cannot be undone** | `environment`*, `run_id`*, `action`* |
+
+### Links to Fusion Records
+
+| Tool | Description | Main parameters |
+|------|-------------|-----------------|
+| `fusion_deep_link` | Links that open invoices, payments, receipts, journals, assets, purchase orders, suppliers and other records. Without `name`, lists the kinds | `name`, `records` |
 
 ### Environment Management
 
@@ -705,14 +744,14 @@ Pre-built prompt templates:
 
 **Clear cached sessions:**
 ```bash
-rm -rf ~/.ofrag/chrome-profile
+rm -rf ~/.ofrag/chrome-profile ~/.ofrag/tokens
 ```
 
 ### Configuration Issues
 
 | Problem | Solution |
 |---------|----------|
-| "FUSION_HOST must be set" | Set environment variable or add to config.json |
+| "FUSION_HOST not configured" | Set `FUSION_HOST` in the client configuration or use `add_environment` |
 | "licence not found" | Place license.json next to binary or set `LICENSE_PATH` |
 | "licence invalid" | Machine ID mismatch - get new license |
 
@@ -745,14 +784,18 @@ Setting `FUSION_USER` and `FUSION_PASSWORD` to empty strings will override any s
 
 1. **Protect sensitive files**
    ```bash
-   chmod 600 config.json license.json
+   chmod 600 environments.json license.json
    ```
 
 2. **Use SSO over Basic Auth** - Tokens expire, passwords don't
 
 3. **Environment-specific configs** - Separate dev/prod settings
 
-4. **Audit access** - Monitor tool usage via logs in `~/.ofrag/logs/`
+4. **Set `OFMCP_READ_ONLY=true` for production** - Refuses REST writes, ESS jobs and Oracle Integration actions
+
+5. **Know what your AI provider receives** - Results of tools become part of the conversation; the `_to_file` tools return only a path
+
+6. **Audit access** - Monitor tool usage via logs in `~/.ofrag/logs/`
 
 
 
@@ -760,5 +803,5 @@ Setting `FUSION_USER` and `FUSION_PASSWORD` to empty strings will override any s
 
 ## Support
 
-- **Issues:** https://github.com/krokozyab/of_rag/issues
+- **Issues:** https://github.com/krokozyab/ofrag/issues
 - **Documentation:** See `docs/` folder for detailed guides

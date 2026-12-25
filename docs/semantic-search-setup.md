@@ -8,7 +8,7 @@
 
 | Component | What it adds | Size |
 |-----------|-------------|------|
-| `metadata.db` | Unified database: schema metadata + vector embeddings + REST catalog | ~800 MB |
+| `metadata.db` | Unified database: schema metadata + vector embeddings + REST catalog | ~920 MB |
 | `GEMINI_API_KEY` | Converts your search query into a vector at query time (one lightweight API call per search) | Free |
 
 Both are included in every release. Without the API key, `semantic_search` works via keyword + fuzzy matching only — vector similarity is skipped.
@@ -32,7 +32,7 @@ No separate `embeddings.db` or `rest_catalog.db` needed — everything is in `me
 
 ### 2. Get a free Gemini API key
 
-Vector search requires a Gemini API key **only at query time** — to convert your search text into a vector (one API call per search, ~100ms).
+Vector search requires a Gemini API key **only at query time** — to convert your search text into a vector (one API call per search). The text of the search is sent to Google.
 
 1. Go to [Google AI Studio](https://aistudio.google.com/apikey)
 2. Create a free API key (30 seconds, no billing required)
