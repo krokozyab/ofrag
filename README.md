@@ -60,6 +60,7 @@ Ask in your own words. The assistant chooses the tools; the last column shows wh
 | Compare two environments | "Compare Payables payment terms in DEV and TEST" | `compare_environments` |
 | See how a report calculates a number | "Show the SQL behind this BI Publisher report" | `get_bi_report_sql` |
 | Investigate a failed integration | "Why did last night's supplier integration fail?" | `oic_read` |
+| Learn what a setup depends on | "What do payment terms need before I assign them to a business unit?" | `search_setup_knowledge`, `check_setup_lookup` |
 | Open the record in Fusion | "Give me links to these invoices" | `fusion_deep_link` |
 
 ## How it works
@@ -155,6 +156,11 @@ for production. Without it, your MCP client's own tool approval is the only conf
 | Links to records | `fusion_deep_link` |
 | Environments and login | `add_environment`, `list_environments`, `switch_environment`, `remove_environment`, `authenticate`, `get_auth_status` |
 
+**Setup knowledge** comes from Oracle's open-source [Fusion Setup Configuration Registry](https://github.com/oracle/Fusion-Setup-Configuration-Registry) (FSCR): 8,401 reference documents
+for ERP, HCM, SCM and CX, bundled with ofrag and searched offline. ofrag does not run FSCR's scripts or setup workflows. The
+references are written for Fusion 26D and later; check them against your release.
+[Details](docs/README.md#setup-knowledge).
+
 <a name="-use-cases"></a>
 
 ## ⚠️ Limitations
@@ -181,6 +187,10 @@ for production. Without it, your MCP client's own tool approval is the only conf
 
 **Related tools** ([oraclefusionsql.com](https://oraclefusionsql.com)):
 - [OFJDBC](https://github.com/krokozyab/ofjdbc): read-only JDBC driver for DBeaver, IntelliJ IDEA and other SQL clients
+
+**Third-party content:** ofrag includes reference texts of the [Fusion Setup Configuration Registry](https://github.com/oracle/Fusion-Setup-Configuration-Registry),
+Copyright (c) 2026 Oracle and/or its affiliates, under the [Universal Permissive License 1.0](https://oss.oracle.com/licenses/upl/).
+ofrag is an independent project, not an Oracle product.
 
 <a name="-contact"></a>
 

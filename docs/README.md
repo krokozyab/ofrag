@@ -656,9 +656,18 @@ Parameters marked with `*` are required. Live tools also accept `environment`, w
 
 ### Setup Knowledge
 
+The references come from Oracle's open-source [Fusion Setup Configuration Registry](https://github.com/oracle/Fusion-Setup-Configuration-Registry) (FSCR), at commit
+[`c2a9694d`](https://github.com/oracle/Fusion-Setup-Configuration-Registry/commit/c2a9694d8906528d7ab627451efc2ef9be167e5c) of 18 December 2026, under the Universal Permissive License 1.0.
+They are bundled with the program, so searching them needs no network.
+
+- **Texts only.** FSCR's scripts and setup workflows are not run. Only `check_setup_lookup` and the two `diagnose_` tools read your Fusion, and they change nothing.
+- **Checks.** FSCR describes 5,839 ways to look up a setup value; ofrag can run 2,457 of them, each as REST GET requests. The result describes what was read, not whether the setup is ready.
+- **Release.** The references are written for Fusion 26D and later and were not verified on a live instance as a whole.
+- **Search in English**, with setup terms such as "payment terms prerequisites".
+
 | Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `search_setup_knowledge` | Offline search in Oracle setup references for ERP, HCM, SCM and CX | `query`*, `module` |
+| `search_setup_knowledge` | Offline search in the FSCR references for ERP, HCM, SCM and CX, with a link to each source | `query`*, `module` |
 | `list_setup_coverage` | Modules covered by the references | - |
 | `list_setup_lookups` | Read-only checks of setup values that can be run | `module`, `query` |
 | `check_setup_lookup` | Runs one of these checks | `lookup_id`*, `environment`* |
