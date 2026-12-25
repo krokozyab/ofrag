@@ -1,12 +1,13 @@
 # Installation Guide
 
-This guide walks you through downloading the binaries, obtaining a demo license, and configuring Claude Desktop.
+This guide walks you through downloading the program, obtaining a demo license, uploading the reports and configuring your MCP client.
 
 ## 1) Download Files
 
-- Download **`ofmcp.exe`** and **`metadata.db`** from the [latest release](https://github.com/krokozyab/ofrag/releases).
+- Download **`metadata.db`** (about 920 MB) and the program from [Releases](https://github.com/krokozyab/ofrag/releases): **`ofmcp.exe`** for Windows x64 or **`ofmcp`** for macOS on Apple Silicon.
 - `metadata.db` is a unified database containing schema metadata, vector embeddings, and REST API catalog — no other database files needed.
 - Save both files in the same folder (e.g., `C:\Users\User\ofmcp\`).
+- On macOS, make the program executable: `chmod +x ofmcp`. It is not notarized by Apple, and the Windows program is not signed, so the system may block the first start. On macOS, allow it in System Settings → Privacy & Security.
 
 ## 2) Generate a Machine ID
 
@@ -15,6 +16,8 @@ Open a terminal in the folder where `ofmcp.exe` lives and run:
 ```powershell
 ofmcp.exe --print-machine-id
 ```
+
+On macOS: `./ofmcp --print-machine-id`.
 
 Copy the printed machine ID. You will use it to request a license.
 
@@ -31,9 +34,17 @@ or set `LICENSE_PATH` in Claude Desktop (see below).
 
 ## 4) Setup Fusion Reports
 
-In your Fusion instance, un-archive **`DM_ARB.xdm.catalog`** and **`RP_ARB.xdo.catalog`** into the `/Shared Folders/Custom/Financials` folder. 
+In BI Publisher, upload these files to `/Shared Folders/Custom/Financials`, in this order:
 
-You can find these files in the [otbireport folder of the ofjdbc repository](https://github.com/krokozyab/ofjdbc/tree/master/otbireport).
+1. `DM_ARB2_V3.xdmz` (data model)
+2. `RP_ARB2_V3.xdoz` (report)
+
+They are in the [otbireport folder of the ofjdbc repository](https://github.com/krokozyab/ofjdbc/tree/master/otbireport).
+Users of ofrag need the right to run the report.
+
+- **Already have `DM_ARB` and `RP_ARB`?** They keep working. When both versions are in the folder, ofrag uses V3 and
+  falls back to the old report for columns V3 cannot return (`ROWID`, `LONG`, `XMLTYPE`).
+- **Another folder?** Set `FUSION_SQL_REPORT_PATH` to it, and point the report to the data model in that folder.
 
 ## 5) Configure Claude Desktop
 
@@ -114,9 +125,18 @@ Then add environments interactively in the agent conversation:
 → switch_environment(name="dev")
 ```
 
+A password given this way becomes part of the conversation and is stored in `environments.json` as plain text. Prefer SSO.
+
 No restart needed when adding or switching environments. See [Multi-Environment Management](./multi-environment.md) for full details.
 
+## 6) Check It
+
+Restart the client and ask: "Which tables store AP invoices?" This works without a login. Then ask for live data, such as "Count the invoices in AP_INVOICES_ALL": Chrome opens for sign-in.
+
 ## Notes
+
+- For production, add `"OFMCP_READ_ONLY": "true"` to `env`: ofrag then refuses REST writes, ESS jobs and Oracle Integration actions.
+- **Upgrading:** replace the program and restart the client. Running clients keep the old version until then.
 
 - The demo license expires after 14 days.
 - Make sure the paths match your actual folder structure.

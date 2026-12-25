@@ -1,220 +1,197 @@
-<h1 align="center">ofrag — MCP Server for Oracle Fusion Cloud</h1>
+<h1 align="center">ofrag: an MCP server for Oracle Fusion Cloud</h1>
 
 <p align="center">
-  <strong>Give your AI agent direct access to Oracle Fusion ERP data. Ask questions in plain English — get SQL results in seconds.</strong>
+  <strong>Ask your AI assistant about Oracle Fusion: find tables, run SQL, investigate failed imports, compare environments and trace Oracle Integration runs.</strong>
 </p>
 
 <p align="center">
+  Runs on your workstation. No ofrag cloud service. Works with Claude, Gemini, Codex and other MCP clients.
+</p>
+
+<p align="center">
+  <a href="https://github.com/krokozyab/ofrag/releases"><img src="https://img.shields.io/badge/Download-Releases-success.svg?style=for-the-badge" alt="Download"></a>
+  <a href="https://github.com/krokozyab/ofrag/stargazers"><img src="https://img.shields.io/github/stars/krokozyab/ofrag?style=for-the-badge" alt="Stars"></a>
   <a href="https://oraclefusionsql.com"><img src="https://img.shields.io/badge/Website-oraclefusionsql.com-orange?style=for-the-badge" alt="Website"></a>
 </p>
 
 <p align="center">
-  <a href="#-the-magic-moment">Demo</a> · 
-  <a href="#-what-is-ofrag">What is it</a> · 
-  <a href="#-tool-catalog">Tools</a> · 
+  <a href="https://github.com/krokozyab/ofrag/releases">Download</a> · 
   <a href="#-quick-start">Quick Start</a> · 
-  <a href="#-documentation">Docs</a>
+  <a href="#pick-a-task">Pick a task</a> · 
+  <a href="#how-it-works">How it works</a> · 
+  <a href="#-tool-catalog">Tools</a> · 
+  <a href="#what-can-change-data">What can change data</a> · 
+  <a href="#-documentation">Documentation</a>
 </p>
 
----
+<a name="the-problem"></a>
+<a name="-the-magic-moment"></a>
+<a name="-what-is-ofrag"></a>
 
-## The Problem
+ofrag connects an AI assistant to your Oracle Fusion environment through the
+[Model Context Protocol](https://modelcontextprotocol.io) (MCP). The assistant looks up
+tables and joins in a local copy of the Fusion data dictionary, checks its SQL there,
+and then queries Fusion with your own login and rights.
 
-Oracle Fusion Cloud has **25,000+ tables** across Finance, SCM, HCM, and Procurement. Finding the right table, understanding join relationships, and writing correct SQL takes hours of digging through Oracle docs. Even experienced consultants spend 15+ minutes per query cycle: log into BI Publisher → create data model → write SQL → debug → re-run.
+- **Schema search is local.** 27,800 tables and views with 1.1 million columns are in a
+  DuckDB file next to the program, so exploring them sends no queries to Fusion.
+- **Joins come from Oracle's own views.** `relationship_map` gives the exact join condition and
+  says where it was learned.
+- **Answers name their environment.** Live tools say which Fusion the data came from, and SQL
+  results say whether all rows are there.
+- **You control deployment.** Your administrator uploads the BI Publisher reports and manages
+  access to them. ofrag does not install anything in Fusion.
+- **Several environments in one session.** DEV, TEST and PROD, with SSO or basic authentication.
 
-**ofrag eliminates this entirely.** Your AI agent discovers tables semantically, validates SQL against a local schema cache, and executes queries against live Fusion data — all in one conversation.
+## Pick a task
 
-## ✨ The Magic Moment
+Ask in your own words. The assistant chooses the tools; the last column shows which ones to expect.
 
-> **You:** "Show me the top 5 unpaid invoices for vendor Acme Corp generated last month."
->
-> **Claude + ofrag:**
-> 1. **Discovers** the right tables via semantic search (`AP_INVOICES_ALL`, `POZ_SUPPLIERS`, `HZ_PARTIES`)
-> 2. **Understands** "unpaid" means `PAYMENT_STATUS_FLAG = 'N'`
-> 3. **Validates** the SQL against local metadata — catches errors before they hit production
-> 4. **Executes** the query against your live Oracle Fusion instance
-> 5. **Returns** a formatted table with invoice numbers, amounts, and dates
->
-> **Total time: ~4 seconds.**
+| I want to… | Ask, for example | Tools |
+|---|---|---|
+| Find where data is stored | "Which tables hold supplier bank accounts?" | `semantic_search`, `list_columns` |
+| Query live data | "Show unpaid invoices over 10,000 EUR created last month" | `lint_sql`, `execute_oracle_sql` |
+| Join two tables correctly | "How do AP invoices link to journal lines?" | `relationship_map`, `table_overview` |
+| Find out why an import rejected rows | "Why did import request 1234567 reject rows?" | `get_import_errors`, `get_ess_job_log` |
+| Check an import file before loading it | "Check this FBDI file for AP_INVOICES_INTERFACE" | `validate_fbdi_file` |
+| Find who changed a record | "Who changed suppliers in the last 7 days?" | `audit_history` |
+| See where an approval is stuck | "Who has the approval of invoice INV-001?" | `approval_tasks` |
+| Understand a user's access | "Why can this user not see the US business unit?" | `user_access` |
+| Compare two environments | "Compare Payables payment terms in DEV and TEST" | `compare_environments` |
+| See how a report calculates a number | "Show the SQL behind this BI Publisher report" | `get_bi_report_sql` |
+| Investigate a failed integration | "Why did last night's supplier integration fail?" | `oic_read` |
+| Open the record in Fusion | "Give me links to these invoices" | `fusion_deep_link` |
 
-No BI Publisher. No data model. No OTBI subject areas. Just a question and an answer.
+## How it works
 
-## 🧠 What is ofrag
+```mermaid
+flowchart TB
+    subgraph Local["Your workstation"]
+        A["Claude · Gemini · Codex · other MCP clients"]
+        B["ofrag (ofmcp)"]
+        C[("metadata.db: local DuckDB")]
+        A <--> B
+        B <--> C
+    end
 
-ofrag is an **MCP (Model Context Protocol) server** — an open standard that lets AI agents use external tools. It gives Claude, OpenAI, Gemini, and any MCP-compatible LLM structured access to your Oracle Fusion Cloud data.
+    subgraph Oracle["Your Oracle environment"]
+        D["BI Publisher"]
+        E["Fusion REST APIs"]
+        F["Oracle Integration"]
+    end
 
+    B -->|HTTPS| D
+    B -->|HTTPS| E
+    B -->|HTTPS| F
 ```
-┌──────────────────────────────────────────────────────────────┐
-│                      Your AI Agent                           │
-│           Claude · OpenAI · Gemini · Claude Code             │
-├──────────────────────────────────────────────────────────────┤
-│                    ofrag (MCP Server)                        │
-│                                                              │
-│  ┌─────────────┐  ┌──────────────┐  ┌─────────────────────┐  │
-│  │  Semantic   │  │  SQL Linter  │  │  Business Process   │  │
-│  │  Search     │  │  (AST-based) │  │  Mapper             │  │
-│  └──────┬──────┘  └──────┬───────┘  └──────────┬──────────┘  │
-│         │                │                     │             │
-│  ┌──────▼──────────────────────────────────────▼──────────┐  │
-│  │           Local DuckDB Metadata Cache                  │  │
-│  │          25,000+ tables · 240K+ descriptions           │  │
-│  └────────────────────────┬───────────────────────────────┘  │
-│                           │ Only validated queries           │
-├───────────────────────────▼──────────────────────────────────┤
-│                  Oracle Fusion Cloud                         │
-│            BI Publisher SOAP · REST APIs                     │
-└──────────────────────────────────────────────────────────────┘
-```
 
-**Key principle:** All schema exploration happens locally — zero queries to production during discovery. Only final, validated SQL reaches your live Fusion instance.
+SQL runs through BI Publisher reports that your administrator uploads. REST and Oracle
+Integration use their own Oracle endpoints.
 
-## 🔑 Why ofrag Has No Alternatives
-
-
-| | ofrag + AI Agent | Manual BI Publisher | OTBI | Proprietary SQL Tools |
-|---|:---:|:---:|:---:|:---:|
-| **Natural language queries** | ✅ Ask in plain English | ❌ Write SQL manually | ❌ Drag-and-drop only | ❌ Write SQL manually |
-| **Schema discovery** | ✅ Semantic search across 25K+ tables | ❌ Read Oracle docs | ❌ Limited subject areas | ✅ Table browser |
-| **SQL validation before execution** | ✅ AST parsing against local cache | ❌ Trial and error | N/A | ❌ |
-| **Cross-module table relationships** | ✅ AI traces AP→XLA→GL chains | ❌ Manual knowledge | ❌ Single subject area | ❌ |
-| **Business process mapping** | ✅ `business_process_map`, `scenario_mapper` | ❌ | ❌ | ❌ |
-| **Multi-environment switching** | ✅ DEV/SIT/UAT/PROD in one session | ❌ Separate logins | ❌ Separate logins | Partial |
-| **REST API access** | ✅ Built-in universal REST client | ❌ | ❌ | ❌ |
-| **Production safety** | ✅ Local-first, validated queries only | ⚠️ Direct execution | ✅ Sandboxed | ⚠️ Direct execution |
-
-> **The real difference:** Other tools help you *write* SQL. ofrag lets you *skip* writing SQL — the AI does it for you, correctly, using verified metadata.
-
-## 🛠 Tool Catalog
-
-ofrag exposes **30+ tools** to your AI agent, organized by function:
-
-### Discovery & Search
-| Tool | What it does |
-|---|---|
-| `semantic_search` | Find tables/columns by business meaning ("unpaid invoices", "employee compensation") using vector embeddings across 240K+ descriptions |
-| `search_identifiers` | Find tables/columns by Oracle name pattern (`AP_INVOICES`, `VENDOR_ID`) |
-| `search_descriptions` | Exact keyword search in table/column descriptions |
-| `list_tables` | Browse tables by module with filters |
-| `list_columns` | Get all columns, types, and descriptions for a table |
-| `index_info` | Index definitions for a table |
-| `table_overview` | Quick summary: column count, purpose, module |
-
-### SQL & Execution
-| Tool | What it does |
-|---|---|
-| `execute_oracle_sql` | Execute live SQL against Oracle Fusion, results inline |
-| `execute_oracle_sql_to_file` | Execute SQL, save results to local file (for large datasets) |
-| `lint_sql` | Parse SQL into AST, validate against cached schema — catches errors before execution |
-| `suggest_sql` | Auto-complete partial SQL using metadata cache |
-| `raw_select` | Query the local DuckDB metadata cache directly |
-
-### Business Intelligence
-| Tool | What it does |
-|---|---|
-| `module_summary` | Overview of a Fusion module — purpose, key tables, typical queries |
-| `business_process_map` | Map a business process to its tables, stages, and key columns |
-| `scenario_mapper` | Map a business intent ("month-end close") to recommended tables and metrics |
-| `relationship_map` | Show inbound/outbound JOIN relationships for any table |
-| `cross_module_analyzer` | Analyze how a table connects across Fusion modules |
-| `integration_flow_mapper` | Trace end-to-end data flow: upstream feeders → table → downstream consumers |
-| `process_catalog` | Full business process catalog with all stages and tables |
-
-### REST API
-| Tool | What it does |
-|---|---|
-| `rest_call` | Make HTTP REST API calls to Oracle Fusion, results inline |
-| `rest_call_to_file` | REST API calls with results saved to file |
-
-### Fusion Configuration
-| Tool | What it does |
-|---|---|
-| `describe_flexfield` | Describe Descriptive Flexfields (DFF) — contexts, segments, value sets |
-| `lookup_values` | Get all values for a Fusion lookup type (LOV) |
-| `profile_values` | Get profile option values at site/product/user levels |
-
-### BI Publisher & ESS
-| Tool | What it does |
-|---|---|
-| `run_bi_report` | Execute a BI Publisher report with parameters, results inline |
-| `run_bi_report_to_file` | Execute BI Publisher report, save output to file |
-| `submit_ess_job` | Submit an ESS job (batch processes, imports, exports) |
-| `get_ess_job_status` | Check ESS job status |
-
-### Environment Management
-| Tool | What it does |
-|---|---|
-| `authenticate` | Browser-based SSO login to Oracle Fusion |
-| `get_auth_status` | Check current authentication state |
-| `add_environment` | Add/update a named environment (DEV, SIT, UAT, PROD) |
-| `switch_environment` | Switch active environment instantly |
-| `list_environments` | List all configured environments |
-| `compare_environments` | Compare configuration data between two environments |
+**Where your data goes.** ofrag has no server that receives your Fusion data. But whatever a tool
+returns becomes part of the conversation, so your AI provider receives it. The `…_to_file` tools save
+rows to your disk and return only the file path. If you set a Gemini API key, the text of each semantic
+search is sent to Google.
 
 ## 🚀 Quick Start
 
-### 1. Get the binary
-Download from [Releases](https://github.com/krokozyab/ofrag/releases) (Windows and macOS).
+You need Windows x64 or macOS on Apple Silicon, Chrome for SSO, and a Fusion user who may run the two reports.
 
-### 2. Follow the setup guide
+1. **Download** the program and `metadata.db` (about 920 MB) from [Releases](https://github.com/krokozyab/ofrag/releases) into one folder.
+2. **Get a license.** Run `ofmcp --print-machine-id`, request a demo license (14 days) at
+   [license.oraclefusionsql.com](https://license.oraclefusionsql.com/) and save it as `license.json` in the same folder.
+3. **Upload the reports** `DM_ARB2_V3.xdmz` and `RP_ARB2_V3.xdoz` from
+   [ofjdbc/otbireport](https://github.com/krokozyab/ofjdbc/tree/master/otbireport) to `/Shared Folders/Custom/Financials`.
+4. **Add the server** to your MCP client and restart it:
 
-👉 [**Installation & Setup Guide**](docs/installation.md) — step-by-step: licensing, BI Publisher report deployment, MCP client configuration (Claude Desktop, Gemini, Claude Code), authentication setup.
+   ```json
+   {
+     "mcpServers": {
+       "fusion": {
+         "command": "/path/to/ofmcp",
+         "args": ["--db", "/path/to/metadata.db"],
+         "env": {
+           "FUSION_HOST": "https://your-instance.oraclecloud.com",
+           "OFMCP_READ_ONLY": "true"
+         }
+       }
+     }
+   }
+   ```
 
-### 3. Start talking to your ERP
-> "What tables store AP invoice data?"  
-> "Show me all overdue invoices for Acme Corp"  
-> "How are accounts payable balances linked to the general ledger?"  
-> "Compare the supplier count between DEV and PROD"
+5. **Ask**: "Which tables store AP invoices?" This needs no login. The first live query opens Chrome for sign-in.
 
-## 💡 Use Cases
+Details, basic authentication and macOS notes: [Installation & Setup](docs/installation.md).
 
-**Ad-hoc data analysis** — Ask "show me revenue by business unit for Q4" and get results in seconds. No OTBI report creation, no BI Publisher data model, no waiting.
+## What can change data
 
-**Implementation troubleshooting** — During Fusion implementation, quickly verify data: "are there any AP invoices without distributions?", "show me GL journal entries that haven't been transferred from XLA".
+SQL is query-only: the BI Publisher data models run your statement as a subquery. Three groups of tools can change data:
 
-**Data reconciliation** — "Compare AP subledger totals against GL balances for period DEC-24". The AI traces the full AP → XLA → GL chain and identifies discrepancies.
+| Tool | What it can do |
+|---|---|
+| `rest_call`, `rest_call_to_file` | POST, PATCH and DELETE as well as GET |
+| `submit_ess_job` | Starts a scheduled process |
+| `oic_run_action` | Resubmits or aborts an Oracle Integration run |
 
-**Schema exploration** — "What tables store employee compensation data?" The AI uses semantic search to find relevant HCM tables, shows their relationships, and explains the data model.
+Set `OFMCP_READ_ONLY=true` to refuse all of these: REST then accepts only GET, HEAD and OPTIONS. We recommend it
+for production. Without it, your MCP client's own tool approval is the only confirmation.
 
-**Integration development** — Building OIC integrations? Ask "what REST endpoints exist for AP invoices?" or "what's the FBDI template for importing journals?" — ofrag finds it.
+## 🛠 Tool Catalog
 
-**EBS → Fusion migration** — "What's the Fusion equivalent of AP_INVOICES_ALL in EBS?" The AI maps EBS tables to Fusion tables using semantic search and module knowledge.
+56 tools. Parameters and details are in the [reference](docs/README.md#tools-reference).
 
-**Report development** — Before building a BI Publisher report, prototype your SQL through conversation. The AI validates and optimizes your queries using the local schema cache.
+| Area | Tools |
+|---|---|
+| Search the schema | `semantic_search`, `search_identifiers`, `search_descriptions`, `list_tables`, `list_columns`, `table_overview`, `index_info` |
+| Joins and processes | `relationship_map`, `cross_module_analyzer`, `integration_flow_mapper`, `module_summary`, `scenario_mapper`, `business_process_map`, `list_business_processes`, `process_catalog` |
+| SQL | `execute_oracle_sql`, `execute_oracle_sql_to_file`, `get_sql_job_status`, `lint_sql`, `suggest_sql`, `raw_select` |
+| REST | `rest_call`, `rest_call_to_file`, `get_rest_job_status` |
+| BI Publisher | `run_bi_report`, `run_bi_report_to_file`, `get_bi_job_status`, `get_bi_report_sql` |
+| Scheduled processes and imports | `submit_ess_job`, `get_ess_job_status`, `get_ess_job_log`, `get_import_errors`, `generate_fbdi_template`, `validate_fbdi_file` |
+| Access, audit and approvals | `user_access`, `audit_history`, `approval_tasks` |
+| Configuration | `lookup_values`, `profile_values`, `describe_flexfield`, `compare_environments` |
+| Setup knowledge | `search_setup_knowledge`, `list_setup_coverage`, `list_setup_lookups`, `check_setup_lookup`, `diagnose_invoice_options`, `diagnose_receipt_method` |
+| Oracle Integration | `oic_read`, `oic_run_action` |
+| Links to records | `fusion_deep_link` |
+| Environments and login | `add_environment`, `list_environments`, `switch_environment`, `remove_environment`, `authenticate`, `get_auth_status` |
+
+<a name="-use-cases"></a>
 
 ## ⚠️ Limitations
 
-- **Read-only SQL** — `SELECT` queries only through BI Publisher SOAP. Oracle Fusion does not permit write access through this layer.
-- **Security** — Ensure usage complies with your organization's security policies. Credentials are stored locally and never transmitted to third parties.
+- **AI can be wrong.** `lint_sql` checks names and syntax, not whether a query answers your question. Check important numbers.
+- **Speed.** Every SQL query is a BI Publisher report run, so expect seconds, not milliseconds.
+- **The schema is a snapshot.** `metadata.db` is not read from your Fusion. A table missing from it is reported as a
+  warning, and your own custom objects are not in it.
+- **Your rights apply.** You see only what your Fusion user may see.
+- **Oracle Integration** accepts only a browser session, so `oic_read` needs Chrome.
+- **Security.** Make sure your use complies with your organization's policies, including what may be sent to an AI
+  provider, and with Oracle's terms of service.
 
 ## 📄 Documentation
 
-| Guide                                                     | Description |
-|-----------------------------------------------------------|---|
-| [Installation & Setup](docs/installation.md)              | Detailed guide on how to install, configure, and get the binary running |
-| [Full MCP Server Reference](docs/README.md)               | Complete reference for configuration, authentication, variables and tools |
-| [Multi-Environment Management](docs/multi-environment.md) | Configure and switch between dev, UAT, prod environments interactively |
-| [Semantic Search Setup](docs/semantic-search-setup.md)    | How to enable vector search and REST API catalog for full-powered semantic discovery |
+| Guide | Description |
+|---|---|
+| [Installation & Setup](docs/installation.md) | Download, license, reports, client configuration |
+| [Server Reference](docs/README.md) | Settings, authentication, all tools, troubleshooting |
+| [Multi-Environment Management](docs/multi-environment.md) | DEV, UAT and PROD in one session, Oracle Integration instances |
+| [Semantic Search Setup](docs/semantic-search-setup.md) | Optional vector search with a Gemini API key |
 
-## 🌐 Ecosystem
+<a name="-ecosystem"></a>
 
-ofrag is part of the Oracle Fusion open-source ecosystem:
+**Related tools** ([oraclefusionsql.com](https://oraclefusionsql.com)):
+- [OFJDBC](https://github.com/krokozyab/ofjdbc): read-only JDBC driver for DBeaver, IntelliJ IDEA and other SQL clients
 
-| Project | What it does | Link |
-|---|---|---|
-| **ofrag** | MCP Server — AI-powered queries via Claude, OpenAI, Gemini | [GitHub](https://github.com/krokozyab/ofrag) |
-| **OFJDBC** | JDBC driver — SQL access from DBeaver, IntelliJ, JVM apps, ETL pipelines | [GitHub](https://github.com/krokozyab/ofjdbc) |
+<a name="-contact"></a>
 
 ## 📫 Contact
 
-- **Website:** [oraclefusionsql.com](https://oraclefusionsql.com)
-- **GitHub Issues:** [krokozyab/ofrag/issues](https://github.com/krokozyab/ofrag/issues)
-- **Email:** sergey.rudenko.ba@gmail.com
-- **LinkedIn:** [Sergey Rudenko](https://www.linkedin.com/in/sergey-rudenko-ba/)
+Bugs and requests: [Issues](https://github.com/krokozyab/ofrag/issues) · [oraclefusionsql.com](https://oraclefusionsql.com) · [LinkedIn](https://www.linkedin.com/in/sergey-rudenko-ba/) · sergey.rudenko.ba@gmail.com
 
 ---
 
 <p align="center">
-  If ofrag saved you time, consider leaving a ⭐
+  Built by an Oracle Fusion consultant, for Oracle Fusion professionals.
   <br><br>
-  <strong>The only MCP server for Oracle Fusion Cloud.</strong> Built by an Oracle Fusion consultant who got tired of BI Publisher.
+  If ofrag saves you time, consider leaving a ⭐
 </p>

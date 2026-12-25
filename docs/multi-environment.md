@@ -19,6 +19,8 @@ Configure and switch between multiple Oracle Fusion environments (dev, UAT, prod
 - [Using Environments with Queries](#using-environments-with-queries)
   - [Active Environment](#active-environment)
   - [Per-Request Environment Override](#per-request-environment-override)
+  - [Oracle Integration Instances](#oracle-integration-instances)
+  - [Comparing Setup](#comparing-setup)
 - [Configuration Storage](#configuration-storage)
   - [File Format](#file-format)
   - [File Location](#file-location)
@@ -107,7 +109,9 @@ Add a new environment or update an existing one.
 | `auth_type` | string | No | `sso` (default) or `basic` |
 | `username` | string | No | Username for basic auth. Required if `auth_type=basic` |
 | `password` | string | No | Password for basic auth. Required if `auth_type=basic` |
-| `report_path` | string | No | Custom BI Publisher report path (e.g., `/Custom/CloudSQL/RP_ARB.xdo`). Uses server default if omitted |
+| `report_path` | string | No | Folder of the SQL reports or path of the old report (e.g., `/Custom/CloudSQL/RP_ARB.xdo`). Uses server default if omitted |
+| `json_report_path` | string | No | Another path for the report `RP_ARB2_V3.xdo`, or `false` to use only the old report |
+| `env_type` | string | No | `fusion` (default) or `oic` for an Oracle Integration instance |
 
 **Behavior:**
 - If `name` already exists, the environment is **updated** (all fields are overwritten)
@@ -218,9 +222,9 @@ Remove a named environment.
 **Behavior:**
 - Permanently deletes the environment from `environments.json`
 - If the **active** environment is removed:
-  - Another remaining environment becomes active (non-deterministic which one)
-  - If no environments remain, the system falls back to env vars from MCP client config
-- Cached SSO tokens for the removed environment remain in memory until server restart (they are harmless)
+  - It is refused while other Fusion environments remain: switch to another one first
+  - If none remain, the system falls back to env vars from MCP client config
+- SSO tokens already saved in `~/.ofrag/tokens` are not deleted
 
 **Example:**
 ```
@@ -247,8 +251,8 @@ Browser-based Single Sign-On using Oracle's identity provider. This is the recom
 1. On first request (or when token expires), Chrome opens automatically
 2. User completes SSO login in the browser
 3. The system captures the authentication token
-4. Token is cached in memory and reused for subsequent requests
-5. Token is automatically refreshed when nearing expiry
+4. Token is kept in `~/.ofrag/tokens`, readable only by you, and reused, also after a restart
+5. Chrome opens again only when there is no valid token
 
 **Advantages:**
 - No passwords stored on disk
@@ -329,6 +333,7 @@ The following tools respect the active environment:
 | `execute_oracle_sql_to_file` | SOAP endpoint, authentication, report path |
 | `rest_call` | URL resolution (relative paths), managed auth |
 | `rest_call_to_file` | URL resolution, managed auth |
+| BI Publisher, ESS, import, audit, approval, access and configuration tools | Endpoint, authentication |
 | `authenticate` | Which host to open in browser |
 | `get_auth_status` | Which host's auth state to check |
 
@@ -353,6 +358,22 @@ This is useful for:
 - **Comparing data** across environments without switching back and forth
 - **Quick checks** on a non-active environment
 - **Automation scripts** that target specific environments
+
+### Oracle Integration Instances
+
+Save an Oracle Integration instance under its own name. `fusion_host` is the address of any page of the instance, copied from the browser:
+
+```
+→ add_environment(name="oic-dev", fusion_host="<address of an Oracle Integration page>", env_type="oic")
+→ oic_read(environment="oic-dev", what="integrations")
+```
+
+- Oracle Integration accepts only a browser session, so each call runs Chrome in the background. A window opens when a login is needed.
+- Such an environment never becomes the active one: name it in each call. Fusion tools refuse it.
+
+### Comparing Setup
+
+`compare_environments` compares lookups, profile options, flexfields, value sets and payment terms of two environments and lists only the differences.
 
 ---
 
@@ -409,9 +430,8 @@ Environments are stored in `environments.json`:
 /path/to/
 ├── ofmcp                ← binary
 ├── metadata.db          ← schema cache
-├── environments.json    ← multi-environment config (managed via tools)
-├── embeddings.db        ← optional vector search
-└── rest_catalog.db      ← optional REST catalog
+├── license.json         ← license
+└── environments.json    ← multi-environment config (managed via tools)
 ```
 
 ### Security
@@ -671,7 +691,6 @@ The first environment added becomes active automatically.
 
 ## See Also
 
-- [Environment Variables Reference](./environment-variables.md) — all env vars and MCP client configuration
-- [Installation Guide](../../ofrag/docs/installation.md) — initial setup
-- [MCP Catalog](./mcp-catalog.md) — full list of available tools
+- [Server Reference](./README.md) — all settings and tools
+- [Installation Guide](./installation.md) — initial setup
 - [Semantic Search Setup](./semantic-search-setup.md) — vector search configuration
