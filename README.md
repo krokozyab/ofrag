@@ -99,15 +99,15 @@ Give the assistant the whole job, not one query. It plans the steps, chooses the
 
 | Job | Ask, for example |
 |---|---|
-| **Build a report** ✅ | "Build a BI Publisher query for AP aging by supplier and business unit, with open holds. Test it, and prove that no join repeats an invoice." |
-| **Reconcile a subledger with GL** ✅ | "Reconcile the Payables liability account with GL. Find entries that never reached GL, and explain each one." |
+| **Build a report** | "Build a BI Publisher query for AP aging by supplier and business unit, with open holds. Test it, and prove that no join repeats an invoice." |
+| **Reconcile a subledger with GL** | "Reconcile the Payables liability account with GL. Find entries that never reached GL, and explain each one." |
 | **Repair a failed import** | "Last night's supplier invoice import rejected rows. Group them by cause, check each cause against the setup, and tell me what to correct in the file and what in Fusion." |
 | **Find out why an invoice is not paid** | "Invoice INV-001 is overdue. Check holds, approval, accounting and payment setup, see who changed it last, and give me links to the records." |
 | **Compare setup before go-live** | "Compare the Payables setup of TEST and PROD. Explain what each difference will break, and list the fixes in the order of their dependencies." |
 | **Explain a wrong number in a report** | "This report does not match GL. Read the SQL behind it, find the reason and write the corrected query." |
 | **Trace a failed integration** | "Supplier sync failed in Oracle Integration. Follow the failed runs to the records in Fusion and tell me what to fix before I resubmit." |
 
-✅ also works [without connecting your Fusion](#work-without-connecting-your-fusion). The tools behind these jobs are in the [catalog](#-tool-catalog).
+These are only examples. The tools behind them are in the [catalog](#-tool-catalog).
 
 ## How it works
 
