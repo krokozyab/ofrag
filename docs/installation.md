@@ -1,15 +1,15 @@
 # Installation Guide
 
-There are two ways to use ofrag. Start with the demo: it takes a few minutes and touches nothing of yours.
+There are two ways to use ofrag. Without your Fusion, it takes a few minutes and is enough to write and test SQL. You can connect your Fusion later.
 
-| | Demo | Your Oracle Fusion |
+| | Without your Fusion | With your Fusion |
 |---|---|---|
 | Files | program + `ofjdbc-demo.db` (25 MB) | program + `metadata.db` (920 MB) |
 | License | not needed | needed, [demo license](#3-connect-your-fusion) for 14 days |
 | Reports in BI Publisher | not needed | two, uploaded by your administrator |
 | Data | a fictional company, on your disk | your environment, with your rights |
 
-1. [Try the demo](#1-try-the-demo)
+1. [Work without Fusion](#1-work-without-fusion)
 2. [Connect your AI client](#2-connect-your-ai-client): [Claude Code](#claude-code) · [Codex](#codex) · [Gemini CLI](#gemini-cli) · [Cursor](#cursor) · [VS Code](#vs-code-github-copilot) · [OpenCode](#opencode) · [Claude Desktop](#claude-desktop)
 3. [Connect your Fusion](#3-connect-your-fusion)
 4. [Advice for coding agents](#4-advice-for-coding-agents)
@@ -19,7 +19,9 @@ ofrag runs on **Windows x64** and **macOS with Apple Silicon**. There is no Linu
 
 ---
 
-## 1) Try the demo
+<a name="1-try-the-demo"></a>
+
+## 1) Work without Fusion
 
 Put the program and `ofjdbc-demo.db` into one folder. That is the whole installation.
 
@@ -48,42 +50,51 @@ Do this in a terminal first: an AI client only reports that the server failed.
 
 Now [connect your AI client](#2-connect-your-ai-client) and ask:
 
+- "Write a BI Publisher query for unpaid AP invoices with supplier, business unit and open holds, and test it."
 - "Which five suppliers do we owe the most?"
 - "How do AP invoices link to their payments?"
 - "Which invoices were rejected by the Payables import, and why?"
 - "Which invoice holds are not released yet?"
 
-### What the demo is
+### From a question to a report
 
-- The tables of Oracle Fusion with the rows of a fictional company: 12,500 tables, 670 of them with data. "Today" is 30 November 2026.
-- It is the environment `demo`. It is active when you have set no other environment, and every answer says that it comes from the demo.
-- There is no login. ofrag reads the file on your disk and sends nothing to Oracle. The SQL is read-only. As always, what the tools return goes to your AI provider.
+1. Describe the report. The assistant finds the tables and takes the joins from Oracle's own views.
+2. It checks the SQL and runs it on the local database. Ask it to compare the number of rows before and after each join: a wrong join repeats invoices and doubles totals.
+3. Paste the SQL into your data model in BI Publisher and run it there once. Your flexfields, setup, security and data volumes are not in the local database.
+
+### What the local database is
+
+- 12,500 tables and views of Oracle Fusion with their real names and columns, 670 of them with the rows of a fictional company. "Today" is 30 November 2026.
+- ofrag shows it as the environment `demo`. It is active when you have set no other environment, and every answer of a data tool names it.
+- There is no login. ofrag reads the file on your disk and sends nothing to Oracle. The SQL is read-only. Your questions, and what the tools return, go to your AI provider as in any chat, so do not paste client data.
 - The first question takes about two seconds longer: the file is unpacked to the temporary folder and takes about 360 MB there.
 
-**Works on the demo:** SQL and exports to a file, schema search, joins, `lint_sql`, lookups, user access, import errors of AP, AR and GL, setup references.
+**Works here:** SQL and exports to a file, schema search, joins, `lint_sql`, lookups, user access, import errors of AP, AR and GL, checks of FBDI files (`validate_fbdi_file`), 8,401 setup reference documents.
 
 **Needs a real Fusion:** REST calls, scheduled processes, BI Publisher reports, approvals, audit history, links to records, comparison of environments and Oracle Integration.
 
-The demo runs on DuckDB, not on Oracle. Most Oracle SQL works there; `ROWNUM`, `(+)` and `CONNECT BY` do not, and the error message says what to use instead.
+The local database runs on DuckDB, not on Oracle. Most Oracle SQL works there; `ROWNUM`, `(+)`, `CONNECT BY` and PL/SQL packages do not, and the error message says what to use instead. `lint_sql` checks for Oracle, so it accepts `ROWNUM`.
 
 ---
 
 ## 2) Connect your AI client
 
-The commands below are for the demo. For your own Fusion, use the same client with the extra settings from [part 3](#3-connect-your-fusion).
+The commands below are for work without Fusion. For your own Fusion, use the same client with the extra settings from [part 3](#3-connect-your-fusion).
 Always give the **full path** to the program. On Windows it is, for example, `C:\Users\User\ofmcp\ofmcp.exe`.
 
 ### Let the agent do it
 
-A coding agent can install the demo itself. Paste this:
+A coding agent can install ofrag itself. Paste this:
 
-> Install the ofrag demo on this computer. Follow parts 1 and 2 of https://github.com/krokozyab/ofrag/blob/master/docs/installation.md. Show me each command before you run it.
+> Install ofrag with its local database on this computer. Follow parts 1 and 2 of https://github.com/krokozyab/ofrag/blob/master/docs/installation.md. Show me each command before you run it.
 
 ### Claude Code
 
 ```bash
 claude mcp add --scope user fusion -- ~/ofmcp/ofmcp
 ```
+
+On Windows: `claude mcp add --scope user fusion "$HOME\ofmcp\ofmcp.exe"`.
 
 Start a new session; `/mcp` shows the server. `--scope user` makes it available in all your projects.
 
@@ -199,7 +210,7 @@ Users of ofrag need the right to run the report.
   falls back to the old report for columns V3 cannot return (`ROWID`, `LONG`, `XMLTYPE`).
 - **Another folder?** Set `FUSION_SQL_REPORT_PATH` to it, and point the report to the data model in that folder.
 
-**4. Add the settings to your client.** `--db` is the path to `metadata.db`, `FUSION_HOST` is your Fusion. Remove the demo entry first
+**4. Add the settings to your client.** `--db` is the path to `metadata.db`, `FUSION_HOST` is your Fusion. Remove the entry from part 2 first
 if it has the same name (`claude mcp remove fusion -s user`, `codex mcp remove fusion`, `gemini mcp remove --scope user fusion`).
 
 Claude Code:
@@ -238,7 +249,7 @@ Claude Desktop, Cursor and other clients with JSON (in VS Code, the outer key is
 **5. Check it.** Restart the client and ask "Which tables store AP invoices?" This works without a login. Then ask for live data, such as
 "Count the invoices in AP_INVOICES_ALL": Chrome opens for sign-in.
 
-With `FUSION_HOST` set, your Fusion is the active environment. The demo stays available by name: "count the invoices in the demo environment".
+With `FUSION_HOST` set, your Fusion is the active environment. The local database stays available by name: "count the invoices in the demo environment".
 
 ### Several environments
 
