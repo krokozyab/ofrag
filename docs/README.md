@@ -41,14 +41,14 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 | `ofmcp` | MCP server (stdio transport) for MCP clients (Claude Desktop, Gemini, etc.) |
 | `metadata.db` | Unified DuckDB — schema metadata, vector embeddings, and REST API catalog. Not needed for the demo |
 | `license.json` | Machine-bound license file. Not needed for the demo |
-| `ofjdbc-demo.db` | Optional training database: with it beside the program, the environment `demo` is there without settings or login |
+| `ofjdbc-demo.db` | Local database with Fusion's tables and a fictional company: with it beside the program, the environment `demo` is there without settings or login |
 | `environments.json` | Optional multi-environment config (managed via tools, not manually) |
 
 ---
 
 ## Quick Start
 
-These steps connect your own Fusion. To try ofrag first, [use the demo](./installation.md#1-try-the-demo): two files, no license.
+These steps connect your own Fusion. ofrag also works [without your Fusion](./installation.md#1-work-without-fusion), for example to write and test SQL: two files, no license.
 
 1. **Get your machine ID:**
    ```powershell
@@ -110,7 +110,7 @@ These steps connect your own Fusion. To try ofrag first, [use the demo](./instal
 
 ### Prerequisites
 
-For your own Fusion (the [demo](./installation.md#1-try-the-demo) needs none of these):
+For your own Fusion (the [demo](./installation.md#1-work-without-fusion) needs none of these):
 
 - Chrome/Chromium browser (for SSO authentication)
 - Oracle Fusion Cloud instance access
@@ -134,7 +134,7 @@ The `ofmcp` executable is designed to be invoked directly by an LLM client (Clau
 
 #### FUSION_HOST
 
-**Required**: Yes (unless using [multi-environment management](./multi-environment.md) or the [demo](./installation.md#1-try-the-demo))
+**Required**: Yes (unless using [multi-environment management](./multi-environment.md) or the [demo](./installation.md#1-work-without-fusion))
 **Type**: URL
 **Default**: None
 

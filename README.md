@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/krokozyab/ofrag/releases">Download</a> · 
-  <a href="#try-it-without-your-fusion">Try the demo</a> · 
+  <a href="#work-without-connecting-your-fusion">Work without Fusion</a> · 
   <a href="#-quick-start">Quick Start</a> · 
   <a href="#pick-a-task">Pick a task</a> · 
   <a href="#how-it-works">How it works</a> · 
@@ -44,23 +44,54 @@ and then queries Fusion with your own login and rights.
   access to them. ofrag does not install anything in Fusion.
 - **Several environments in one session.** DEV, TEST and PROD, with SSO or basic authentication.
 
-## Try it without your Fusion
+<a name="try-it-without-your-fusion"></a>
 
-Not ready to connect an AI to your own environment? Start with the demo: Fusion's tables with the data of a fictional company, in a file
-on your disk. **No license, no login, no settings, no connection to Oracle.** On macOS with Apple Silicon:
+## Work without connecting your Fusion
 
+Your security policy does not allow an AI near your Fusion? You can still use ofrag for daily work. Next to the program you put one file,
+`ofjdbc-demo.db` (25 MB): 12,500 Fusion tables and views with their real names and columns, 670 of them filled with the data of a fictional company.
+**No license, no registration, no login, no connection to Oracle.** No client data is involved unless you put it into the chat yourself.
+
+- **Write and test SQL for BI Publisher.** The assistant finds the tables, takes the joins from Oracle's own views, checks the SQL and runs it on
+  realistic rows. Duplicates from a wrong join and errors in grouping show up here, not in your report. Then you paste the SQL into BI Publisher.
+- **Learn the data model.** Follow an invoice from AP through subledger accounting to GL, or a purchase order through its receipt to the invoice.
+- **Look up what a setup depends on**, in 8,401 reference documents from Oracle.
+- **Check an FBDI file** before you load it. The check runs on your computer; the assistant sees the problems found, with example values from the file.
+
+**macOS (Apple Silicon)**
 ```bash
 mkdir -p ~/ofmcp && cd ~/ofmcp
 curl -LO https://github.com/krokozyab/ofrag/releases/download/MacOS/ofmcp
 curl -LO https://github.com/krokozyab/ofrag/releases/download/MacOS/ofjdbc-demo.db
 chmod +x ofmcp
+./ofmcp --print-machine-id                            # only checks that the program starts
 claude mcp add --scope user fusion -- ~/ofmcp/ofmcp   # or: codex mcp add fusion -- ~/ofmcp/ofmcp
 ```
 
-Start a new session and ask: "Which five suppliers do we owe the most?"
+**Windows (PowerShell)**
+```powershell
+mkdir $HOME\ofmcp; cd $HOME\ofmcp
+curl.exe -LO https://github.com/krokozyab/ofrag/releases/download/Windows/ofmcp.exe
+curl.exe -LO https://github.com/krokozyab/ofrag/releases/download/Windows/ofjdbc-demo.db
+.\ofmcp.exe --print-machine-id
+claude mcp add --scope user fusion "$HOME\ofmcp\ofmcp.exe"
+```
 
-[Windows, other clients and what the demo can do](docs/installation.md#1-try-the-demo). SQL, schema search and joins work there;
-REST, scheduled processes, approvals and Oracle Integration need a real Fusion.
+Or let your coding agent do it. Paste this:
+
+> Install ofrag with its local database on this computer. Follow parts 1 and 2 of https://github.com/krokozyab/ofrag/blob/master/docs/installation.md. Show me each command before you run it.
+
+Start a new session and ask:
+
+- "Write a BI Publisher query for unpaid AP invoices with supplier, business unit and open holds, and test it."
+- "How do AP invoices link to GL journal lines? Show one invoice as an example."
+- "Which five suppliers do we owe the most?"
+
+The local database runs on DuckDB, so a few Oracle constructs do not run there (`ROWNUM`, `(+)`, `CONNECT BY`), and it does not have your
+flexfields, setup or data volumes. Run the finished SQL once in your own Fusion before you rely on it.
+[Other clients and all limits](docs/installation.md#1-work-without-fusion).
+
+For your own data, REST, approvals, audit history, BI Publisher reports and Oracle Integration, continue with the [Quick Start](#-quick-start).
 
 ## Pick a task
 
@@ -115,7 +146,7 @@ search is sent to Google.
 
 ## 🚀 Quick Start
 
-This connects your own Fusion. For a first look, take [the demo](#try-it-without-your-fusion).
+This connects your own Fusion. ofrag is also useful [without it](#work-without-connecting-your-fusion).
 You need Windows x64 or macOS on Apple Silicon, Chrome for SSO, and a Fusion user who may run the two reports.
 
 1. **Download** the program and `metadata.db` (about 920 MB) from [Releases](https://github.com/krokozyab/ofrag/releases) into one folder.
@@ -206,7 +237,7 @@ references are written for Fusion 26D and later; check them against your release
 
 | Guide | Description |
 |---|---|
-| [Installation & Setup](docs/installation.md) | The demo, coding agents and desktop clients, license, reports |
+| [Installation & Setup](docs/installation.md) | Work without Fusion, coding agents and desktop clients, license, reports |
 | [Server Reference](docs/README.md) | Settings, authentication, all tools, troubleshooting |
 | [Multi-Environment Management](docs/multi-environment.md) | DEV, UAT and PROD in one session, Oracle Integration instances |
 | [Semantic Search Setup](docs/semantic-search-setup.md) | Optional vector search with a Gemini API key |

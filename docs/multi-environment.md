@@ -363,7 +363,7 @@ This is useful for:
 ### The Demo Environment
 
 With `ofjdbc-demo.db` beside the program, there is an environment `demo` with the data of a fictional company. It needs no login and no license
-([details](./installation.md#1-try-the-demo)).
+([details](./installation.md#1-work-without-fusion)).
 
 - It is active only when you have activated no other environment and `FUSION_HOST` is not set. Otherwise name it: `environment="demo"` or `switch_environment(name="demo")`.
 - While it is active, the metadata tools (`list_tables`, `lint_sql` and others) describe the tables of the demo, not those of `metadata.db`.
