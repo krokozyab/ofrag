@@ -19,7 +19,7 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 
 ## Overview
 
-`ofmcp` is an MCP server that exposes Oracle Fusion metadata tools, SQL linting, and live SQL execution. It enables AI assistants (Claude, Gemini, Codex, Claude Code, etc.) to intelligently query and analyze Oracle Fusion Cloud data.
+`ofmcp` is an MCP server that exposes Oracle Fusion metadata tools, SQL linting, and live SQL execution. It enables AI assistants (Claude Code, Codex, Gemini CLI, Cursor, Claude Desktop, etc.) to intelligently query and analyze Oracle Fusion Cloud data.
 
 ### Key Features
 
@@ -39,13 +39,16 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 | Component | Description |
 |-----------|-------------|
 | `ofmcp` | MCP server (stdio transport) for MCP clients (Claude Desktop, Gemini, etc.) |
-| `metadata.db` | Unified DuckDB — schema metadata, vector embeddings, and REST API catalog |
-| `license.json` | Machine-bound license file |
+| `metadata.db` | Unified DuckDB — schema metadata, vector embeddings, and REST API catalog. Not needed for the demo |
+| `license.json` | Machine-bound license file. Not needed for the demo |
+| `ofjdbc-demo.db` | Optional training database: with it beside the program, the environment `demo` is there without settings or login |
 | `environments.json` | Optional multi-environment config (managed via tools, not manually) |
 
 ---
 
 ## Quick Start
+
+These steps connect your own Fusion. To try ofrag first, [use the demo](./installation.md#1-try-the-demo): two files, no license.
 
 1. **Get your machine ID:**
    ```powershell
@@ -61,7 +64,7 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
    - You will receive a second email with your license.
    - Save as `license.json` next to the executable.
 
-3. **Configure your MCP Client** (e.g., Claude Desktop, Gemini, Claude Code):
+3. **Configure your MCP Client.** Commands for Claude Code, Codex, Gemini CLI, VS Code and OpenCode are in the [installation guide](./installation.md#2-connect-your-ai-client). JSON for Claude Desktop, Cursor and others:
    
    **Windows:**
    ```json
@@ -107,10 +110,12 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 
 ### Prerequisites
 
+For your own Fusion (the [demo](./installation.md#1-try-the-demo) needs none of these):
+
 - Chrome/Chromium browser (for SSO authentication)
 - Oracle Fusion Cloud instance access
 - Valid license file
-- **Fusion reports**: `DM_ARB2_V3.xdmz` and `RP_ARB2_V3.xdoz` uploaded to `/Shared Folders/Custom/Financials`. See the [installation guide](./installation.md#4-setup-fusion-reports).
+- **Fusion reports**: `DM_ARB2_V3.xdmz` and `RP_ARB2_V3.xdoz` uploaded to `/Shared Folders/Custom/Financials`. See the [installation guide](./installation.md#3-connect-your-fusion).
 
 ### Invocation
 
@@ -129,7 +134,7 @@ The `ofmcp` executable is designed to be invoked directly by an LLM client (Clau
 
 #### FUSION_HOST
 
-**Required**: Yes (unless using [multi-environment management](./multi-environment.md))
+**Required**: Yes (unless using [multi-environment management](./multi-environment.md) or the [demo](./installation.md#1-try-the-demo))
 **Type**: URL
 **Default**: None
 
@@ -524,7 +529,7 @@ Force browser-based re-authentication.
 
 ## Licensing
 
-The server requires a machine-bound license file.
+A real Fusion or Oracle Integration needs a machine-bound license file, and so do the metadata tools while such an environment is active. The environment `demo` works without one.
 
 ### Getting a License
 
@@ -761,7 +766,8 @@ rm -rf ~/.ofrag/chrome-profile ~/.ofrag/tokens
 | Problem | Solution |
 |---------|----------|
 | "FUSION_HOST not configured" | Set `FUSION_HOST` in the client configuration or use `add_environment` |
-| "licence not found" | Place license.json next to binary or set `LICENSE_PATH` |
+| "licence not found" | Place license.json next to binary or set `LICENSE_PATH`. For the demo, call `switch_environment` with `name="demo"` |
+| "there is no file … metadata.db" | Give the full path after `--db`, or switch to the demo |
 | "licence invalid" | Machine ID mismatch - get new license |
 
 ### Forcing SSO / Overriding System Environment

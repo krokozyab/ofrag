@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Runs on your workstation. No ofrag cloud service. Works with Claude, Gemini, Codex and other MCP clients.
+  Runs on your workstation. No ofrag cloud service. Works with Claude Code, Codex, Gemini CLI, Cursor, VS Code, Claude Desktop and other MCP clients.
 </p>
 
 <p align="center">
@@ -16,6 +16,7 @@
 
 <p align="center">
   <a href="https://github.com/krokozyab/ofrag/releases">Download</a> · 
+  <a href="#try-it-without-your-fusion">Try the demo</a> · 
   <a href="#-quick-start">Quick Start</a> · 
   <a href="#pick-a-task">Pick a task</a> · 
   <a href="#how-it-works">How it works</a> · 
@@ -43,6 +44,24 @@ and then queries Fusion with your own login and rights.
   access to them. ofrag does not install anything in Fusion.
 - **Several environments in one session.** DEV, TEST and PROD, with SSO or basic authentication.
 
+## Try it without your Fusion
+
+Not ready to connect an AI to your own environment? Start with the demo: Fusion's tables with the data of a fictional company, in a file
+on your disk. **No license, no login, no settings, no connection to Oracle.** On macOS with Apple Silicon:
+
+```bash
+mkdir -p ~/ofmcp && cd ~/ofmcp
+curl -LO https://github.com/krokozyab/ofrag/releases/download/MacOS/ofmcp
+curl -LO https://github.com/krokozyab/ofrag/releases/download/MacOS/ofjdbc-demo.db
+chmod +x ofmcp
+claude mcp add --scope user fusion -- ~/ofmcp/ofmcp   # or: codex mcp add fusion -- ~/ofmcp/ofmcp
+```
+
+Start a new session and ask: "Which five suppliers do we owe the most?"
+
+[Windows, other clients and what the demo can do](docs/installation.md#1-try-the-demo). SQL, schema search and joins work there;
+REST, scheduled processes, approvals and Oracle Integration need a real Fusion.
+
 ## Pick a task
 
 Ask in your own words. The assistant chooses the tools; the last column shows which ones to expect.
@@ -68,7 +87,7 @@ Ask in your own words. The assistant chooses the tools; the last column shows wh
 ```mermaid
 flowchart TB
     subgraph Local["Your workstation"]
-        A["Claude · Gemini · Codex · other MCP clients"]
+        A["Claude Code · Codex · Gemini CLI · other MCP clients"]
         B["ofrag (ofmcp)"]
         C[("metadata.db: local DuckDB")]
         A <--> B
@@ -96,6 +115,7 @@ search is sent to Google.
 
 ## 🚀 Quick Start
 
+This connects your own Fusion. For a first look, take [the demo](#try-it-without-your-fusion).
 You need Windows x64 or macOS on Apple Silicon, Chrome for SSO, and a Fusion user who may run the two reports.
 
 1. **Download** the program and `metadata.db` (about 920 MB) from [Releases](https://github.com/krokozyab/ofrag/releases) into one folder.
@@ -103,7 +123,13 @@ You need Windows x64 or macOS on Apple Silicon, Chrome for SSO, and a Fusion use
    [license.oraclefusionsql.com](https://license.oraclefusionsql.com/) and save it as `license.json` in the same folder.
 3. **Upload the reports** `DM_ARB2_V3.xdmz` and `RP_ARB2_V3.xdoz` from
    [ofjdbc/otbireport](https://github.com/krokozyab/ofjdbc/tree/master/otbireport) to `/Shared Folders/Custom/Financials`.
-4. **Add the server** to your MCP client and restart it:
+4. **Add the server** to your client. Claude Code:
+
+   ```bash
+   claude mcp add --scope user fusion -e FUSION_HOST=https://your-instance.oraclecloud.com -e OFMCP_READ_ONLY=true -- ~/ofmcp/ofmcp --db ~/ofmcp/metadata.db
+   ```
+
+   Claude Desktop, Cursor and other clients with JSON:
 
    ```json
    {
@@ -120,9 +146,11 @@ You need Windows x64 or macOS on Apple Silicon, Chrome for SSO, and a Fusion use
    }
    ```
 
+   [Codex, Gemini CLI, VS Code and OpenCode](docs/installation.md#2-connect-your-ai-client).
+
 5. **Ask**: "Which tables store AP invoices?" This needs no login. The first live query opens Chrome for sign-in.
 
-Details, basic authentication and macOS notes: [Installation & Setup](docs/installation.md).
+Details, basic authentication and advice for coding agents: [Installation & Setup](docs/installation.md).
 
 ## What can change data
 
@@ -178,7 +206,7 @@ references are written for Fusion 26D and later; check them against your release
 
 | Guide | Description |
 |---|---|
-| [Installation & Setup](docs/installation.md) | Download, license, reports, client configuration |
+| [Installation & Setup](docs/installation.md) | The demo, coding agents and desktop clients, license, reports |
 | [Server Reference](docs/README.md) | Settings, authentication, all tools, troubleshooting |
 | [Multi-Environment Management](docs/multi-environment.md) | DEV, UAT and PROD in one session, Oracle Integration instances |
 | [Semantic Search Setup](docs/semantic-search-setup.md) | Optional vector search with a Gemini API key |

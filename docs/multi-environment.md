@@ -19,6 +19,7 @@ Configure and switch between multiple Oracle Fusion environments (dev, UAT, prod
 - [Using Environments with Queries](#using-environments-with-queries)
   - [Active Environment](#active-environment)
   - [Per-Request Environment Override](#per-request-environment-override)
+  - [The Demo Environment](#the-demo-environment)
   - [Oracle Integration Instances](#oracle-integration-instances)
   - [Comparing Setup](#comparing-setup)
 - [Configuration Storage](#configuration-storage)
@@ -358,6 +359,15 @@ This is useful for:
 - **Comparing data** across environments without switching back and forth
 - **Quick checks** on a non-active environment
 - **Automation scripts** that target specific environments
+
+### The Demo Environment
+
+With `ofjdbc-demo.db` beside the program, there is an environment `demo` with the data of a fictional company. It needs no login and no license
+([details](./installation.md#1-try-the-demo)).
+
+- It is active only when you have activated no other environment and `FUSION_HOST` is not set. Otherwise name it: `environment="demo"` or `switch_environment(name="demo")`.
+- While it is active, the metadata tools (`list_tables`, `lint_sql` and others) describe the tables of the demo, not those of `metadata.db`.
+- It is not saved in `environments.json`. To remove it, delete the file. If you add your own environment named `demo`, yours is used.
 
 ### Oracle Integration Instances
 
