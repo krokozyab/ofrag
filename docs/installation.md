@@ -66,7 +66,7 @@ Now [connect your AI client](#2-connect-your-ai-client) and ask:
 
 - 12,500 tables and views of Oracle Fusion with their real names and columns, 670 of them with the rows of a fictional company. "Today" is 30 November 2026.
 - ofrag shows it as the environment `demo`. It is active when you have set no other environment, and every answer of a data tool names it.
-- There is no login. ofrag reads the file on your disk and sends nothing to Oracle. The SQL is read-only. Your questions, and what the tools return, go to your AI provider as in any chat, so do not paste client data.
+- There is no login. ofrag reads the file on your disk and sends nothing to Oracle. The SQL is read-only. Zero company data is sent to an AI provider: the rows are those of a fictional company.
 - The first question takes about two seconds longer: the file is unpacked to the temporary folder and takes about 360 MB there.
 
 **Works here:** SQL and exports to a file, schema search, joins, `lint_sql`, lookups, user access, import errors of AP, AR and GL, checks of FBDI files (`validate_fbdi_file`), 8,401 setup reference documents.

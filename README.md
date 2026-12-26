@@ -50,7 +50,7 @@ and then queries Fusion with your own login and rights.
 
 Your security policy does not allow an AI near your Fusion? You can still use ofrag for daily work. Next to the program you put one file,
 `ofjdbc-demo.db` (25 MB): 12,500 Fusion tables and views with their real names and columns, 670 of them filled with the data of a fictional company.
-**No license, no registration, no login, no connection to Oracle.** No client data is involved unless you put it into the chat yourself.
+**No license, no registration, no login, and zero company data sent to an AI provider.**
 
 - **Write and test SQL for BI Publisher.** The assistant finds the tables, takes the joins from Oracle's own views, checks the SQL and runs it on
   realistic rows. Duplicates from a wrong join and errors in grouping show up here, not in your report. Then you paste the SQL into BI Publisher.
@@ -95,23 +95,19 @@ For your own data, REST, approvals, audit history, BI Publisher reports and Orac
 
 ## Pick a task
 
-Ask in your own words. The assistant chooses the tools; the last column shows which ones to expect.
+Give the assistant the whole job, not one query. It plans the steps, chooses the tools and checks its own results.
 
-| I want to… | Ask, for example | Tools |
-|---|---|---|
-| Find where data is stored | "Which tables hold supplier bank accounts?" | `semantic_search`, `list_columns` |
-| Query live data | "Show unpaid invoices over 10,000 EUR created last month" | `lint_sql`, `execute_oracle_sql` |
-| Join two tables correctly | "How do AP invoices link to journal lines?" | `relationship_map`, `table_overview` |
-| Find out why an import rejected rows | "Why did import request 1234567 reject rows?" | `get_import_errors`, `get_ess_job_log` |
-| Check an import file before loading it | "Check this FBDI file for AP_INVOICES_INTERFACE" | `validate_fbdi_file` |
-| Find who changed a record | "Who changed suppliers in the last 7 days?" | `audit_history` |
-| See where an approval is stuck | "Who has the approval of invoice INV-001?" | `approval_tasks` |
-| Understand a user's access | "Why can this user not see the US business unit?" | `user_access` |
-| Compare two environments | "Compare Payables payment terms in DEV and TEST" | `compare_environments` |
-| See how a report calculates a number | "Show the SQL behind this BI Publisher report" | `get_bi_report_sql` |
-| Investigate a failed integration | "Why did last night's supplier integration fail?" | `oic_read` |
-| Learn what a setup depends on | "What do payment terms need before I assign them to a business unit?" | `search_setup_knowledge`, `check_setup_lookup` |
-| Open the record in Fusion | "Give me links to these invoices" | `fusion_deep_link` |
+| Job | Ask, for example |
+|---|---|
+| **Build a report** ✅ | "Build a BI Publisher query for AP aging by supplier and business unit, with open holds. Test it, and prove that no join repeats an invoice." |
+| **Reconcile a subledger with GL** ✅ | "Reconcile the Payables liability account with GL. Find entries that never reached GL, and explain each one." |
+| **Repair a failed import** | "Last night's supplier invoice import rejected rows. Group them by cause, check each cause against the setup, and tell me what to correct in the file and what in Fusion." |
+| **Find out why an invoice is not paid** | "Invoice INV-001 is overdue. Check holds, approval, accounting and payment setup, see who changed it last, and give me links to the records." |
+| **Compare setup before go-live** | "Compare the Payables setup of TEST and PROD. Explain what each difference will break, and list the fixes in the order of their dependencies." |
+| **Explain a wrong number in a report** | "This report does not match GL. Read the SQL behind it, find the reason and write the corrected query." |
+| **Trace a failed integration** | "Supplier sync failed in Oracle Integration. Follow the failed runs to the records in Fusion and tell me what to fix before I resubmit." |
+
+✅ also works [without connecting your Fusion](#work-without-connecting-your-fusion). The tools behind these jobs are in the [catalog](#-tool-catalog).
 
 ## How it works
 
