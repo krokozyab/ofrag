@@ -379,11 +379,23 @@ Save an Oracle Integration instance under its own name. `fusion_host` is the add
 ```
 
 - Oracle Integration accepts only a browser session, so each call runs Chrome in the background. A window opens when a login is needed.
+- For what is inside a project, give its code or `*` for all: `oic_read(environment="oic-dev", what="errors", project="*")`.
 - Such an environment never becomes the active one: name it in each call. Fusion tools refuse it.
 
 ### Comparing Setup
 
 `compare_environments` compares lookups, profile options, flexfields, value sets and payment terms of two environments and lists only the differences.
+
+It also compares the rows of any setup check that ofrag can run, such as tax regimes, ledgers, legal entities or reference data sets:
+
+```
+→ list_setup_lookups(query="tax regime", executable_only=true)
+→ compare_environments(source_env="dev", target_env="uat", object_type="setup_lookup", lookup_id="<id from the list>")
+```
+
+- Rows are matched by code, name or number, never by an internal ID, because IDs differ between environments.
+- If one side cannot be read in full, the answer is `comparison_incomplete`, not "no differences".
+- A row that your user may not see in one environment looks like a difference. Use users with the same rights.
 
 ---
 

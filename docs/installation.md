@@ -69,7 +69,7 @@ Now [connect your AI client](#2-connect-your-ai-client) and ask:
 - There is no login. ofrag reads the file on your disk and sends nothing to Oracle. The SQL is read-only. Zero company data is sent to an AI provider: the rows are those of a fictional company.
 - The first question takes about two seconds longer: the file is unpacked to the temporary folder and takes about 360 MB there.
 
-**Works here:** SQL and exports to a file, schema search, joins, `lint_sql`, lookups, user access, import errors of AP, AR and GL, checks of FBDI files (`validate_fbdi_file`), 8,401 setup reference documents.
+**Works here:** SQL and exports to a file, schema search, joins, `lint_sql`, lookups, user access, import errors of AP, AR and GL, checks of FBDI files (`validate_fbdi_file`), 2,336 setup tasks and 8,401 setup reference documents.
 
 **Needs a real Fusion:** REST calls, scheduled processes, BI Publisher reports, approvals, audit history, links to records, comparison of environments and Oracle Integration.
 

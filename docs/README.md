@@ -31,8 +31,8 @@ A Model Context Protocol (MCP) server for Oracle Fusion Cloud ERP that provides 
 - **Imports and scheduled processes** - Check FBDI files, submit jobs, read logs and rejected rows
 - **Access, audit, approvals** - Who may do what, who changed what, who has the task
 - **Configuration** - Lookups, profile options, flexfields, comparison of two environments
-- **Setup knowledge** - Offline setup references and read-only live checks
-- **Oracle Integration** - Integrations, runs, errors, payloads and configuration changes
+- **Setup knowledge** - Setup tasks with their steps and dependencies, offline references and read-only live checks
+- **Oracle Integration** - Integrations, runs, errors, payloads and configuration changes, also inside projects
 
 ### Components
 
@@ -657,7 +657,7 @@ Parameters marked with `*` are required. Live tools also accept `environment`, w
 | `lookup_values` | Values of a lookup type | `lookup_type`* |
 | `profile_values` | Profile option values at site, product and user level | `profile_name`* |
 | `describe_flexfield` | Contexts and segments of a descriptive flexfield | `flexfield_code`* |
-| `compare_environments` | Differences in lookups, profile options, flexfields, value sets or payment terms | `source_env`*, `target_env`*, `object_type`*, `filter`* |
+| `compare_environments` | Differences in lookups, profile options, flexfields, value sets or payment terms, and with `object_type=setup_lookup` in the rows of any runnable setup check | `source_env`*, `target_env`*, `object_type`*, `filter` or `lookup_id` with `values` |
 
 ### Setup Knowledge
 
@@ -666,16 +666,18 @@ The references come from Oracle's open-source [Fusion Setup Configuration Regist
 They are bundled with the program, so searching them needs no network.
 
 - **Texts only.** FSCR's scripts and setup workflows are not run. Only `check_setup_lookup` and the two `diagnose_` tools read your Fusion, and they change nothing.
-- **Checks.** FSCR describes 5,839 ways to look up a setup value; ofrag can run 2,457 of them, each as REST GET requests. The result describes what was read, not whether the setup is ready.
+- **Checks.** FSCR describes 5,839 ways to look up a setup value; ofrag can run 2,060 of them, each as REST GET requests: one at a time, or up to 10 for a setup task. The result describes what was read, not whether the setup is ready.
 - **Release.** The references are written for Fusion 26D and later and were not verified on a live instance as a whole.
+- **Tasks.** The catalog has 2,336 tasks of Setup and Maintenance in 54 offerings. Steps and dependencies are shown where FSCR describes them. It comes from an Oracle test environment, so your offerings can differ.
 - **Search in English**, with setup terms such as "payment terms prerequisites".
 
 | Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `search_setup_knowledge` | Offline search in the FSCR references for ERP, HCM, SCM and CX, with a link to each source | `query`*, `module` |
+| `get_setup_task` | Finds a task of Setup and Maintenance, or shows one: offerings, CSV support, ordered steps, dependencies with the checks for them. Offline | `query` or `task_code`, `module` |
+| `search_setup_knowledge` | Offline search in the FSCR references for ERP, HCM, SCM and CX, with a link to each source. `rule_type` limits it to dependencies, validation, defaults and other kinds | `query`*, `module`, `rule_type` |
 | `list_setup_coverage` | Modules covered by the references | - |
 | `list_setup_lookups` | Read-only checks of setup values that can be run | `module`, `query` |
-| `check_setup_lookup` | Runs one of these checks | `lookup_id`*, `environment`* |
+| `check_setup_lookup` | Runs one of these checks, or those of a whole task, and names the values the others need | `environment`*, `lookup_id` or `task_code`, `values` |
 | `diagnose_invoice_options` | Payment terms in the AP invoice options of a business unit | `business_unit_id`*, `environment`* |
 | `diagnose_receipt_method` | Bank and customer dependencies of an automatic receipt method | `receipt_method_id`*, `environment`* |
 
@@ -683,9 +685,11 @@ They are bundled with the program, so searching them needs no network.
 
 Add the instance first, see [Multi-Environment Management](./multi-environment.md#oracle-integration-instances).
 
+Oracle Integration lists what is inside projects separately. Without `project`, the answer covers what is outside them and names the projects left out; `project="*"` reads all of them.
+
 | Tool | Description | Main parameters |
 |------|-------------|-----------------|
-| `oic_read` | Integrations, runs, errors, payloads, statistics, changes, connections, lookups, agents and certificates | `environment`*, `what`* |
+| `oic_read` | Integrations, runs, errors, payloads, statistics, changes, connections, lookups, agents, certificates and projects | `environment`*, `what`*, `project` |
 | `oic_run_action` | Resubmits a failed run or aborts a running one. **Changes data and cannot be undone** | `environment`*, `run_id`*, `action`* |
 
 ### Links to Fusion Records

@@ -55,7 +55,7 @@ Your security policy does not allow an AI near your Fusion? You can still use of
 - **Write and test SQL for BI Publisher.** The assistant finds the tables, takes the joins from Oracle's own views, checks the SQL and runs it on
   realistic rows. Duplicates from a wrong join and errors in grouping show up here, not in your report. Then you paste the SQL into BI Publisher.
 - **Learn the data model.** Follow an invoice from AP through subledger accounting to GL, or a purchase order through its receipt to the invoice.
-- **Look up what a setup depends on**, in 8,401 reference documents from Oracle.
+- **Plan a setup.** 2,336 tasks of Setup and Maintenance, with their steps and dependencies where Oracle describes them, and 8,401 reference documents from Oracle.
 - **Check an FBDI file** before you load it. The check runs on your computer; the assistant sees the problems found, with example values from the file.
 
 **macOS (Apple Silicon)**
@@ -103,9 +103,10 @@ Give the assistant the whole job, not one query. It plans the steps, chooses the
 | **Reconcile a subledger with GL** | "Reconcile the Payables liability account with GL. Find entries that never reached GL, and explain each one." |
 | **Repair a failed import** | "Last night's supplier invoice import rejected rows. Group them by cause, check each cause against the setup, and tell me what to correct in the file and what in Fusion." |
 | **Find out why an invoice is not paid** | "Invoice INV-001 is overdue. Check holds, approval, accounting and payment setup, see who changed it last, and give me links to the records." |
+| **Prepare a module setup** | "We are setting up bank accounts and payment terms. List the tasks in order with what each one depends on, check in TEST what is already there, and tell me what is missing." |
 | **Compare setup before go-live** | "Compare the Payables setup of TEST and PROD. Explain what each difference will break, and list the fixes in the order of their dependencies." |
 | **Explain a wrong number in a report** | "This report does not match GL. Read the SQL behind it, find the reason and write the corrected query." |
-| **Trace a failed integration** | "Supplier sync failed in Oracle Integration. Follow the failed runs to the records in Fusion and tell me what to fix before I resubmit." |
+| **Trace a failed integration** | "Supplier sync failed in Oracle Integration. Follow the failed runs, also inside projects, to the records in Fusion, and tell me what to fix before I resubmit." |
 
 These are only examples. The tools behind them are in the [catalog](#-tool-catalog).
 
@@ -194,7 +195,7 @@ for production. Without it, your MCP client's own tool approval is the only conf
 
 ## 🛠 Tool Catalog
 
-56 tools. Parameters and details are in the [reference](docs/README.md#tools-reference).
+57 tools. Parameters and details are in the [reference](docs/README.md#tools-reference).
 
 | Area | Tools |
 |---|---|
@@ -206,13 +207,13 @@ for production. Without it, your MCP client's own tool approval is the only conf
 | Scheduled processes and imports | `submit_ess_job`, `get_ess_job_status`, `get_ess_job_log`, `get_import_errors`, `generate_fbdi_template`, `validate_fbdi_file` |
 | Access, audit and approvals | `user_access`, `audit_history`, `approval_tasks` |
 | Configuration | `lookup_values`, `profile_values`, `describe_flexfield`, `compare_environments` |
-| Setup knowledge | `search_setup_knowledge`, `list_setup_coverage`, `list_setup_lookups`, `check_setup_lookup`, `diagnose_invoice_options`, `diagnose_receipt_method` |
+| Setup knowledge | `get_setup_task`, `search_setup_knowledge`, `list_setup_coverage`, `list_setup_lookups`, `check_setup_lookup`, `diagnose_invoice_options`, `diagnose_receipt_method` |
 | Oracle Integration | `oic_read`, `oic_run_action` |
 | Links to records | `fusion_deep_link` |
 | Environments and login | `add_environment`, `list_environments`, `switch_environment`, `remove_environment`, `authenticate`, `get_auth_status` |
 
-**Setup knowledge** comes from Oracle's open-source [Fusion Setup Configuration Registry](https://github.com/oracle/Fusion-Setup-Configuration-Registry) (FSCR): 8,401 reference documents
-for ERP, HCM, SCM and CX, bundled with ofrag and searched offline. ofrag does not run FSCR's scripts or setup workflows. The
+**Setup knowledge** comes from Oracle's open-source [Fusion Setup Configuration Registry](https://github.com/oracle/Fusion-Setup-Configuration-Registry) (FSCR): 2,336 setup tasks and 8,401 reference documents
+for ERP, HCM, SCM and CX, bundled with ofrag and searched offline. 2,060 checks read the live setup, for one value, for a whole task or to compare two environments. ofrag does not run FSCR's scripts or setup workflows. The
 references are written for Fusion 26D and later; check them against your release.
 [Details](docs/README.md#setup-knowledge).
 
